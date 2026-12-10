@@ -3,6 +3,9 @@ import os
 struct IOTapRequest: Codable {
     let x: Float
     let y: Float
+    /// ms to wait at most for the animations of the app in front to end, see
+    /// `RunningApp.waitForAnimationsToEnd`. Default 1000, 0 does not wait.
+    let animationTimeout: Double?
 }
 
 @MainActor
@@ -16,6 +19,10 @@ struct IOTapMethodHandler: RPCMethodHandler {
 
     func execute(params: JSONValue?) async throws -> JSONValue {
         let request = try decodeParams(IOTapRequest.self, from: params)
+
+        await RunningApp.waitForAnimationsToEnd(
+            timeout: request.animationTimeout.map { $0 / 1000 } ?? RunningApp.defaultAnimationTimeout
+        )
 
         let geometry = OrientationGeometry.current()
         let point = geometry.touchPoint(for: CGPoint(x: CGFloat(request.x), y: CGFloat(request.y)))
